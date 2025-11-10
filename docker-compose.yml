@@ -1,0 +1,55 @@
+networks:
+  activity-bridge-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  wakapi_data:
+  aw_data:
+
+services:
+  # PostgreSQL database for Bridge
+  postgres:
+    image: postgres:16-alpine
+    container_name: activity-bridge-postgres
+    environment:
+      POSTGRES_DB: bridge
+      POSTGRES_USER: bridge
+      POSTGRES_PASSWORD: bridge_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - activity-bridge-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bridge -d bridge"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Wakapi - coding time tracking
+  wakapi:
+    image: ghcr.io/muety/wakapi:latest
+    container_name: activity-bridge-wakapi
+    environment:
+      WAKAPI_DB_TYPE: sqlite3
+      WAKAPI_DB_NAME: /data/wakapi.db
+      WAKAPI_ALLOW_SIGNUP: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - wakapi_data:/data
+    networks:
+      - activity-bridge-network
+
+  # # ActivityWatch server - browser activity tracking
+  # activitywatch:
+  #   image: ghcr.io/activitywatch/activitywatch:latest
+  #   container_name: activity-bridge-activitywatch
+  #   ports:
+  #     - "5600:5600"
+  #   volumes:
+  #     - aw_data:/home/activitywatch/.local/share/activitywatch
+  #   networks:
+  #     - activity-bridge-network
